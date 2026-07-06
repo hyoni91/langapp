@@ -28,9 +28,9 @@ export default async function DashboardPage() {
           初期設定を準備しています。<br />
           数秒後に再読み込みしてください。
         </p>
-        <KidButton asChild>
+        {/* <KidButton asChild>
           <Link href="/">ホームに戻る</Link>
-        </KidButton>
+        </KidButton> */}
       </main>
     );
   }
@@ -97,9 +97,6 @@ export default async function DashboardPage() {
           </KidButton>
         </section>
       </div>
-        <div className="absolute top-4 left-10 text-lg">
-          <Link href="/">🏠</Link>
-        </div>
     </main>
   );
 }
