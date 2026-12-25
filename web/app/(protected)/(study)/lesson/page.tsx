@@ -3,13 +3,11 @@
 "use client";
 
 import LearningCard from "@/components/learn/LearningCard";
-import { useStudySession } from "@/hooks/useStudySession";
 import Image from "next/image";
 
 
 
 export default function LessonsPage() {
-   useStudySession();
 
   return (
     <main className="relative min-h-screen bg-orange-200 flex flex-col items-center px-6 py-10 overflow-hidden"
