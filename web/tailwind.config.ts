@@ -46,8 +46,6 @@ const config: Config = {
         baloo: ["var(--font-baloo)", "cursive"],   // 영어 타이틀 (이미 있는 거)
         noto: ["var(--font-noto)", "sans-serif"],  // 일반 본문
         hachi: ["var(--font-hachi)", "cursive"],   // (둥근/팝)
-        kaisei: ["var(--font-kaisei)", "serif"],   // (세리프)
-        yomogi: ["var(--font-yomogi)", "cursive"], // (손글씨)
       },
     transitionDuration: { kids: '180ms' },
     scale: { '98': '.98', '102': '1.02' },

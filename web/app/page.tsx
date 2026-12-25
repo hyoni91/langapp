@@ -4,7 +4,6 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { KidButton } from "@/components/ui/KidButton";
 
 
 export default function Home() {
@@ -32,7 +31,7 @@ export default function Home() {
         "
       >
         {/* 今日の単語 */}
-        <a href="/lesson">
+        <Link href="/lesson">
           <div
             className="
               bg-purple-500 text-white 
@@ -44,10 +43,10 @@ export default function Home() {
           >
             今日の単語
           </div>
-        </a>
+        </Link>
 
         {/* クイズ */}
-        <a href="/audioQuiz">
+        <Link href="/audioQuiz">
           <div
             className="
               bg-yellow-300 text-white 
@@ -59,10 +58,10 @@ export default function Home() {
           >
             クイズ
           </div>
-        </a>
+        </Link>
 
         {/* ダッシュボード */}
-        <a href="/dashboard">
+        <Link href="/dashboard">
           <div
             className="
               bg-red-500 text-white 
@@ -74,7 +73,7 @@ export default function Home() {
           >
             ダッシュボード
           </div>
-        </a>
+        </Link>
       </section>
 
       {/* ポストページへのリンク */}
