@@ -1,28 +1,68 @@
 "use client";
 import { AudioQuizOption, AudioQuizQuestion } from "@/types/lesson";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+type Quiz = { question: AudioQuizQuestion; options: AudioQuizOption[] };
+
+async function fetchQuiz(signal: AbortSignal): Promise<Quiz> {
+  const res = await fetch("/api/quiz", { cache: "no-store", signal });
+  if (!res.ok) throw new Error("Quiz unavailable");
+  const quiz: Quiz = await res.json();
+  for (const option of quiz.options) {
+    if (option.imageUrl.trim()) new Image().src = option.imageUrl;
+  }
+  return quiz;
+}
+
+async function recordAnswer(wordId: string) {
+  const res = await fetch("/api/study-event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ wordId, action: "learn" }),
+  });
+  if (!res.ok) throw new Error("Could not save answer");
+}
 
 export default function AudioQuiz() {
-  const [optionsWord, setOptionsWord] = useState<AudioQuizOption[]>([]);
-  const [correctedWord, setCorrectedWord] = useState<AudioQuizQuestion | null>(null);
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const correctedWord = quiz?.question;
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const isCorrect = selectedId === correctedWord?.id;
+  const [failed, setFailed] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const saved = useRef(false);
 
-  // 문제 불러오기
-  const fetchQuiz = async () => {
-    try {
-      const res = await fetch("/api/quiz", { cache: "no-store" });
-      if (!res.ok) throw new Error("퀴즈 문제를 불러오는데 실패했습니다。");
-      const data = await res.json();
-      setCorrectedWord(data.question);
-      setOptionsWord(data.options);
-    } catch (err) {
-      console.error(err);
+  async function loadQuestion(answerId?: string) {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setFailed(false);
+    // 正解表示中に次の問題と画像を取得。画面を離れても学習記録の保存は続ける。
+    const save = answerId && !saved.current
+      ? recordAnswer(answerId).then(() => { saved.current = true; })
+      : Promise.resolve();
+    const [next, result] = await Promise.allSettled([
+      fetchQuiz(controller.signal),
+      save,
+      answerId ? new Promise(resolve => setTimeout(resolve, 1000)) : Promise.resolve(),
+    ]);
+    if (controller.signal.aborted) return;
+    request.current = null;
+    if (next.status === "rejected" || result.status === "rejected") {
+      setFailed(true);
+      return;
     }
-  };
+    saved.current = false;
+    setQuiz(next.value);
+    setSelectedId(null);
+  }
 
   useEffect(() => {
-    fetchQuiz();
+    void loadQuestion();
+    return () => {
+      request.current?.abort();
+      request.current = null;
+    };
   }, []);
 
   // 음성 재생 (일→한)
@@ -45,30 +85,19 @@ export default function AudioQuiz() {
     window.speechSynthesis.speak(koUtter);
   };
 
-  // 선택
-  const selectOption = async (id: string) => {
+  function selectOption(id: string) {
+    if (request.current || failed) return;
     setSelectedId(id);
-    if (!correctedWord) return;
-    const correct = id === correctedWord.id;
-    setIsCorrect(correct);
-
-    if (correct) {
-      await fetch("/api/study-event", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wordId: correctedWord.id, action: "learn" }),
-      });
-
-      await new Promise((resolve)=> setTimeout(resolve,1000));
-
-        fetchQuiz();
-        setSelectedId(null);
-        setIsCorrect(null);
-    }
-  };
+    if (id === correctedWord?.id) void loadQuestion(id);
+  }
 
   return (
     <div className="relative w-full max-w-6xl">
+      {failed && (
+        <button className="rounded-xl bg-white p-3" onClick={() => loadQuestion(selectedId ?? undefined)}>
+          通信できませんでした。もう一度ためす
+        </button>
+      )}
       {correctedWord && (
         <div className="mb-6">
           <p className="text-white text-lg mb-4 text-left drop-shadow-md">
@@ -88,7 +117,7 @@ export default function AudioQuiz() {
 
       {/* ✅ 이미지 영역 확장 */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {optionsWord.map((option) => (
+        {quiz?.options.map((option) => (
           <div
             key={option.id}
             onClick={() => selectOption(option.id)}

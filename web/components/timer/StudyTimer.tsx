@@ -14,9 +14,16 @@ export default function StudyTimer({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (!until) return;
-    setNow(performance.now());
-    const id = setInterval(() => setNow(performance.now()), 250);
-    return () => clearInterval(id);
+    // 次に表示秒数が変わる時刻に合わせる。同期と時間切れの判定は従来の期限を使う。
+    let id: ReturnType<typeof setTimeout>;
+    function tick() {
+      const current = performance.now();
+      setNow(current);
+      const left = until - current;
+      if (left > 0) id = setTimeout(tick, Math.ceil(left % 1000 || 1000));
+    }
+    tick();
+    return () => clearTimeout(id);
   }, [until]);
 
   const seconds = Math.max(0, Math.ceil((until - now) / 1000));
