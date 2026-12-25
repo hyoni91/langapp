@@ -79,7 +79,7 @@ export default function LearningCard() {
 
       {/* 카드 리스트 */}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 w-full max-w-6xl z-10 cursor-pointer">
-        {card.map((cardItem: LearningCardData) => (
+        {card.map((cardItem: LearningCardData, index) => (
           <article
             key={cardItem.id}
             onClick={()=>{handleSpeak(cardItem)}}
@@ -93,6 +93,8 @@ export default function LearningCard() {
             <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
               <img
                 src={cardItem.imgUrl}
+                loading={index === 0 ? "eager" : "lazy"}
+                decoding="async"
                 alt={`${cardItem.ja} / ${cardItem.ko}`}
                 className="object-cover w-full h-full"
               />
