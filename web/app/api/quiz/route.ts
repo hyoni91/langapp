@@ -28,27 +28,27 @@ export async function GET() {
         return NextResponse.json({ error: "休憩中です" }, { status: 403 });
     }
 
-    // 유저의 모든 단어 조회 
-    const allWords = await prisma.word.findMany({
-        where: { userId: user.id, status: "published" },
-        include: { image: true },
-    });
-
-    if ( allWords.length < 3 ) {
+    // 画像を結合する前に3件に絞る。正解の位置は別に選び、並び順から推測できないようにする。
+    const options = await prisma.$queryRaw<{
+        id: string;
+        koSurface: string;
+        jaSurface: string;
+        imageUrl: string | null;
+    }[]>`
+        SELECT w.id, w."koSurface", w."jaSurface", i."imageUrl"
+        FROM (
+            SELECT id, "koSurface", "jaSurface", "imageId", "userId"
+            FROM "Word"
+            WHERE "userId" = ${user.id} AND status = 'published'
+            ORDER BY random()
+            LIMIT 3
+        ) w
+        LEFT JOIN "Image" i ON i.id = w."imageId" AND i."userId" = w."userId"
+    `;
+    if (options.length < 3) {
         return NextResponse.json({ error: "Not enough words for quiz" }, { status: 400 });
     }
-
-    // 랜덤으로 정답 단어 선택 (1개)
-    const correctWord = allWords[Math.floor(Math.random() * allWords.length)];
-
-    // 정답을 제외한 오답 단어 선택 (2개)
-    const incorrectWords = allWords
-        .filter(word => word.id !== correctWord.id)
-        .sort(() => 0.5 - Math.random()) // 배열을 랜덤하게 섞기
-        .slice(0, 2); // 상위 2개 선택
-        
-    // 정답과 오답을 섞기
-    const options = [correctWord, ...incorrectWords].sort(() => 0.5 - Math.random());
+    const correctWord = options[Math.floor(Math.random() * options.length)];
 
     // 가공 후 반환
     const res = {
@@ -60,7 +60,7 @@ export async function GET() {
         },
         options: options.map(word => ({
             id: word.id,
-            imageUrl: word.image?.imageUrl ?? " ",
+            imageUrl: word.imageUrl ?? " ",
         })),
     };
 

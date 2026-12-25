@@ -30,36 +30,24 @@ export async function GET(request: Request) {
         const { searchParams } = new URL(request.url);
         const tag = searchParams.get("tag");
 
-        //학습 완료된 wordId
-        const learned = await prisma.studyEvent.findMany({
-            where : {
-                userId : user.id,
-                OR : [
-                    {action : "learn"},
-                    {action : "quiz_end"}
-                ],
-            },
-            select: { wordId: true },
-        })
-
-        const learnedId = [...new Set(learned.map((e) => e.wordId))];
-
-
-        //오늘의 단어
+        // 学習済みIDをアプリに転送せず、DB側で除外してから10件に絞る。
         const todayWords = await prisma.word.findMany({
-            where : {
-                userId : user.id,
-                status : "published",
-                ...(tag ? { tags: { some: { name: tag } } } : {}), // ✅ tag 있을 때만 필터링
-                NOT : {id: {in : learnedId}}
+            where: {
+                userId: user.id,
+                status: "published",
+                ...(tag ? { tags: { some: { name: tag } } } : {}),
+                studyEvent: {
+                    none: { userId: user.id, action: { in: ["learn", "quiz_end"] } },
+                },
             },
-            distinct: ["id"], // 혹시라도 중복을 방지
-            orderBy : {
-                createdAt : "asc"
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            take: 10,
+            select: {
+                id: true, jaSurface: true, koSurface: true, status: true,
+                image: { select: { id: true, imageUrl: true } },
+                tags: { select: { name: true } },
             },
-            take : 10,
-            include : { image:true, tags: true}
-        })
+        });
 
         if(todayWords.length === 0){
             return NextResponse.json([], { status : 200});
