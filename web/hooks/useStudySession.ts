@@ -1,115 +1,91 @@
-import { useTimer } from "@/components/timer/TimerProvider";
-import { usePathname } from "next/navigation";
+"use client";
+
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { PING_MS } from "@/lib/studyClock";
 
+type Clock = { kind: "study" | "rest"; until: number };
+type State = Clock | { kind: "loading" | "idle" | "error" };
 
-export function useStudySession (){
-    const pathname = usePathname();
-    const { start, pause, setDurationMin, setEndAtMs } = useTimer();
-    const [sessionId, setSessionId] = useState<string | null>(null);
-    const [timeoutId, setTimeoutId] = useState<NodeJS.Timeout | null>(null);
-
-
-    const startSession = async () => {
-      try {
-        const res = await fetch("/api/study-session/start", {
-          method: "POST",
-        });
-        if (!res.ok) throw new Error("Failed to start session");
-        const data = await res.json();
-        const { sessionId, durationSec } = data;
-
-        setSessionId(sessionId);
-        // タイマー設定してからスタート
-        setDurationMin(durationSec / 60);
-        
-        start();
-
-        // 自動終了予約 (ミリ)
-        const durationMs = durationSec * 1000;
-        const id = setTimeout(() => endSession(sessionId), durationMs);
-        setTimeoutId(id);
-
-      } catch (err) {
-        console.error("Error starting session:", err);
-
-      }
-    };
-
-    const endSession = async (sessionId : string) => {
-      if (!sessionId) return;
-
-      try {
-        const res = await fetch("/api/study-session/end", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId }),
-        });
-
-        if (!res.ok) throw new Error("Failed to end session");
-      } catch (err) {
-        console.error(err);
-      }
-    };
-
-    const extendSession = async (minutes = 5 ) => {
-    
-        if (!sessionId) return toast.error("セッション情報が見つかりません。");;
-        try{
-            const res = await fetch(`/api/study-session/${sessionId}/extend`,{
-                method : "POST",
-                headers : { "Content-type" : "application/json" },
-                body: JSON.stringify({ addMinutes: minutes }),
-            });
-
-            if(!res.ok) throw new Error("延長失敗");
-            const data = await res.json();
-
-            // 타이머 동기화 (Provider에 연결)
-            const nextEndMs = new Date(data.endedAt).getTime();
-            setEndAtMs(nextEndMs);
-
-             if (timeoutId) clearTimeout(timeoutId); // 기존 타이머 제거
-
-            // 새 타이머 다시 설정
-            const addMs = minutes * 60_000;
-            const id = setTimeout(() => endSession(sessionId), addMs);
-            setTimeoutId(id);
-
-        }catch(error){
-            console.error("extendSession error:", error);
-        }
-    }
-
-
-    useEffect(() => {
-      startSession();
-
-      return () => {
-        pause();
-        if (timeoutId) clearTimeout(timeoutId);
-        if (sessionId) endSession(sessionId);
-      };
-    }, [pathname]);
+export function useStudySession(studying: boolean) {
+  const [state, setState] = useState<State>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-  const handleUnload = () => {
-    if (sessionId) {
-      
-      // BlobでJSONを正しく送信
-      const payload = new Blob(
-        [JSON.stringify({ sessionId })],
-        { type: "application/json" }
-      );
-      navigator.sendBeacon("/api/study-session/end", payload);
+    let sessionId: string | null = null;
+    let request: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    let disposed = false;
+
+    function hide() {
+      clearTimeout(timer);
+      request?.abort();
+      if (sessionId) {
+        const body = new Blob([JSON.stringify({ sessionId })], { type: "application/json" });
+        navigator.sendBeacon("/api/study-session/end", body);
+        sessionId = null;
+      }
+      if (!disposed) setState({ kind: "loading" });
     }
-  };
 
-  window.addEventListener("beforeunload", handleUnload);
-  return () => window.removeEventListener("beforeunload", handleUnload);
-}, [sessionId]);
+    async function sync() {
+      clearTimeout(timer);
+      request?.abort();
+      if (document.hidden || disposed) return;
+      request = new AbortController();
+      const { signal } = request;
+      const sent = performance.now();
+      const requestForSync = request;
+      const timeout = setTimeout(() => requestForSync.abort(), 10000);
+      try {
+        const url = "/api/study-session/start" + (studying ? "" : "?resume");
+        const response = await fetch(url, { method: "POST", signal });
+        if (!studying && (response.status === 401 || response.redirected)) {
+          setState({ kind: "idle" });
+          return;
+        }
+        if (!response.ok || response.redirected) throw new Error("Session unavailable");
+        const data = await response.json();
+        if (disposed || signal.aborted) return;
+        sessionId = data.sessionId;
+        if (!sessionId && !data.rest) {
+          setState({ kind: "idle" });
+          return;
+        }
+        const rest = data.rest > 0;
+        const until = sent + (rest ? data.rest : data.remaining);
+        setState({ kind: rest ? "rest" : "study", until });
+        const delay = Math.max(100, until - performance.now());
+        timer = setTimeout(sync, rest ? delay : Math.min(PING_MS, delay));
+      } catch {
+        if (!disposed && request === requestForSync && !document.hidden) {
+          setState({ kind: "error" });
+          timer = setTimeout(sync, 5000);
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
 
+    function visibility() {
+      if (document.hidden) hide();
+      else void sync();
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) visibility();
+    }
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", restore);
+    void sync();
+    return () => {
+      disposed = true;
+      request?.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [studying, attempt]);
 
-  return { sessionId, startSession, endSession, extendSession }
+  return { state, retry: () => setAttempt(n => n + 1) };
 }

@@ -1,3 +1,4 @@
+import { syncStudy } from "@/lib/studySession";
 /** 오늘의 단어 10개 들고오기*/
 
 import { getDecodedSessionOrRedirect } from "@/lib/authServer";
@@ -20,6 +21,10 @@ export async function GET(request: Request) {
         });
         
         if (!user) return NextResponse.json({ message: "no user" }, { status: 401 });
+
+        if ((await syncStudy(user.id, "check")).rest > 0) {
+            return NextResponse.json({ error: "休憩中です" }, { status: 403 });
+        }
 
         // tag 정보 url로 받기
         const { searchParams } = new URL(request.url);

@@ -1,0 +1,52 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useStudySession } from "@/hooks/useStudySession";
+
+export default function StudyTimer({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const studying = path === "/lesson" || path === "/audioQuiz";
+  const { state, retry } = useStudySession(studying);
+  const [now, setNow] = useState(0);
+  const until = "until" in state ? state.until : 0;
+
+  useEffect(() => {
+    if (!until) return;
+    setNow(performance.now());
+    const id = setInterval(() => setNow(performance.now()), 250);
+    return () => clearInterval(id);
+  }, [until]);
+
+  const seconds = Math.max(0, Math.ceil((until - now) / 1000));
+  const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  const resting = state.kind === "rest";
+  if (studying && (state.kind !== "study" || !seconds)) {
+    return (
+      <main className="min-h-dvh grid place-content-center gap-5 text-center p-6">
+        {resting ? (
+          <>
+            <h1 className="text-3xl font-bold">10分 やすもう</h1>
+            <p className="text-xl">あと <span role="timer">{time}</span></p>
+          </>
+        ) : state.kind === "error" ? (
+          <button className="min-h-12 rounded-xl bg-white px-5" onClick={retry}>
+            時間を確認できません。もう一度ためす
+          </button>
+        ) : <p>時間を確認中…</p>}
+        <Link href="/" className="min-h-12 rounded-xl bg-sky-700 p-3 text-white">ホームへ</Link>
+      </main>
+    );
+  }
+  return (
+    <>
+      {children}
+      {until > 0 && (
+        <div role="timer" className="pointer-events-none fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 text-white px-4 py-2 tabular-nums">
+          {resting ? "休けい あと" : "のこり"} {time}
+        </div>
+      )}
+    </>
+  );
+}

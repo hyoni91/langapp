@@ -1,3 +1,4 @@
+import { syncStudy } from "@/lib/studySession";
 // 학습 이벤트 기록 
 
 import { getDecodedSessionOrRedirect } from "@/lib/authServer";
@@ -25,6 +26,10 @@ export async function POST(request: Request) {
 
     if(!user){
         return NextResponse.json({error : "user not found"}, {status:404});
+    }
+
+    if ((await syncStudy(user.id, "check")).rest > 0) {
+        return NextResponse.json({ error: "休憩中です" }, { status: 403 });
     }
 
     //요청 바디에서 단어 ID와 액션 타입 추출

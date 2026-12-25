@@ -1,3 +1,4 @@
+import { syncStudy } from "@/lib/studySession";
 /** Quiz 문제용 타입 (듣고 선택하기) */
 
 import { getDecodedSessionOrRedirect } from "@/lib/authServer";
@@ -21,6 +22,10 @@ export async function GET() {
 
     if (!user) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    if ((await syncStudy(user.id, "check")).rest > 0) {
+        return NextResponse.json({ error: "休憩中です" }, { status: 403 });
     }
 
     // 유저의 모든 단어 조회 
