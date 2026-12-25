@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { storage } from "@/lib/firebaseClient";
 import { useUser } from "@/context/UserContext";
+import { prepareWordImage } from "@/lib/wordImage";
 import Link from "next/link";
 
 type props ={
@@ -19,6 +20,8 @@ export default function WordEditor({wordId}:props){
     const {uid} = useUser();
     const [allTags, setAllTags] = useState<Tags[]>([]);
     const [isComposing, setIsComposing] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const fileRef = useRef<HTMLInputElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
 
@@ -98,77 +101,62 @@ export default function WordEditor({wordId}:props){
     }));
   };
 
-    //저장
-    const handleSave = async()=>{
-        if(!form.imageFile){
-            alert("画像を選択してください。");
-            return;
-        }
-        // 1-1. Firebase Storage 업로드
-        // 🔑 uid 기반 저장 경로
-        const storagePath = `user_uploads/${uid}/${form.imageFile.name}-${Date.now()}`;
+    useEffect(() => {
+      const url = form.preview;
+      return () => {
+        if (url) URL.revokeObjectURL(url);
+      };
+    }, [form.preview]);
+
+    const handleSave = async () => {
+      if (saving) return;
+      if (!form.imageFile) {
+        alert("画像を選択してください。");
+        return;
+      }
+      setSaving(true);
+      try {
+        const image = await prepareWordImage(form.imageFile);
+        const storagePath = `user_uploads/${uid}/${Date.now()}-${image.name}`;
         const storageRef = ref(storage, storagePath);
-
-
-        await uploadBytes (storageRef, form.imageFile, {
-            contentType : form.imageFile.type,
-        })
-
-        //1-2. download url 얻기
+        await uploadBytes(storageRef, image, { contentType: image.type });
         const imageUrl = await getDownloadURL(storageRef);
 
-        console.log("✅ 업로드 성공:", { storagePath, imageUrl });
-
-
-        // 2. API 호출
-        const res = await fetch(`/api/words`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        const res = await fetch("/api/words", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
             jaSurface: form.jaSurface,
             koSurface: form.koSurface,
             imageUrl,
             storagePath,
-            contentType : form.imageFile.type,
+            contentType: image.type,
             tags: form.tags,
-            id : wordId
-        }),
+            id: wordId,
+          }),
         });
+        if (!res.ok) throw new Error("Save failed");
 
-        if (!res.ok) {
-          const err = await res.json();
-          console.error("保存失敗:", err);
-          alert("保存できませんでした。");
-          return;
-        }
-
-
-        const data = await res.json();
-        console.log("保存成功:", data);
+        setForm({ jaSurface: "", koSurface: "", imageFile: null, preview: null, tags: [] });
+        if (fileRef.current) fileRef.current.value = "";
         alert("保存しました！");
-
-        setForm({
-        jaSurface: "",
-        koSurface: "",
-        imageFile: null,
-        preview:null,
-        tags : [] as string[] 
-        })
-
-        //새 태그 목록 갱신
         await fetchTags();
-    }
-
-
+      } catch {
+        alert("保存できませんでした。もう一度ためしてください。");
+      } finally {
+        setSaving(false);
+      }
+    };
 
     return(
-    <div className="max-w-md mt-16 mx-auto p-6 bg-white rounded-2xl shadow-md space-y-6">
+    <fieldset disabled={saving} className="min-w-0 max-w-md mt-16 mx-auto p-6 bg-white rounded-2xl shadow-md space-y-6">
       {/* 사진 업로드 / 촬영 */}
         <div>
         <label className="block mb-2 text-sm font-medium text-gray-700">
             写真をアップロード / 撮影
         </label>
         <input
+            ref={fileRef}
             type="file"
             accept="image/*"
             onChange={handleFileChange}
@@ -290,13 +278,13 @@ export default function WordEditor({wordId}:props){
           onClick={handleSave}
           className="px-6 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition"
         >
-          保存
+          {saving ? "保存中…" : "保存"}
         </button>
       </div>
       <div>
         <Link href="/" className="absolute top-4 left-10 text-lg">🏠</Link>
       </div>
-    </div>
+    </fieldset>
   );
 
   }
