@@ -1,41 +1,13 @@
-// web/middleware.ts（프로젝트 루트에 src가 있어도 middleware는 루트 기준）
-// 미들웨어: 비로그인 사용자는 /login으로
-
 import { NextRequest, NextResponse } from "next/server";
 
-const PUBLIC_PATHS = [
-    "/",
-  "/login",
-  "/api/auth/sessionLogin",
-  "/api/auth/sessionLogout",
-  "/_next",
-  "/favicon",
-  "/assets",
-];
+// タイマーが子画面の描画を待たせる前に、未ログインの利用者を案内する。
+// Cookieの有効性は保護レイアウトと学習セッションAPIで検証する。
+export function middleware(request: NextRequest) {
+  if (request.cookies.get("session")?.value) return NextResponse.next();
 
-export function middleware(req: NextRequest) {
-    if(PUBLIC_PATHS.some(path => req.nextUrl.pathname.startsWith(path))) {
-        return NextResponse.next(); 
-    }
-
-    const isProtected =
-    req.nextUrl.pathname === "/" ||
-    req.nextUrl.pathname.startsWith("/learn") ||
-    req.nextUrl.pathname.startsWith("/quiz") ||
-    req.nextUrl.pathname.startsWith("/stats") ||
-    req.nextUrl.pathname.startsWith("/profile");
-
-    if(!isProtected) {
-        return NextResponse.redirect(new URL("/login", req.url));
-    }
-
-    const hasSession = req.cookies.get("session")?.value;
-    if(!hasSession) {
-        const url = req.nextUrl.clone();
-        url.pathname = "/login";
-        if (req.nextUrl.pathname !== "/") url.searchParams.set("next", req.nextUrl.pathname + req.nextUrl.search);
-        return NextResponse.redirect(url);
-
-    }
-
+  const login = new URL("/login", request.url);
+  login.searchParams.set("next", request.nextUrl.pathname);
+  return NextResponse.redirect(login);
 }
+
+export const config = { matcher: ["/audioQuiz", "/lesson"] };
