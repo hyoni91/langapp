@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PING_MS } from "@/lib/studyClock";
 
 type Clock = { kind: "study" | "rest"; until: number };
 type State = Clock | { kind: "loading" | "idle" | "error" };
 
 export function useStudySession(studying: boolean) {
+  const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -39,11 +41,16 @@ export function useStudySession(studying: boolean) {
       try {
         const url = "/api/study-session/start" + (studying ? "" : "?resume");
         const response = await fetch(url, { method: "POST", signal });
-        if (!studying && (response.status === 401 || response.redirected)) {
+        if (disposed || signal.aborted) return;
+        if (response.status === 401 || response.redirected) {
+          if (studying) {
+            const next = window.location.pathname === "/lesson" ? "/lesson" : "/audioQuiz";
+            router.replace("/login?next=" + encodeURIComponent(next));
+          }
           setState({ kind: "idle" });
           return;
         }
-        if (!response.ok || response.redirected) throw new Error("Session unavailable");
+        if (!response.ok) throw new Error("Session unavailable");
         const data = await response.json();
         if (disposed || signal.aborted) return;
         sessionId = data.sessionId;
@@ -85,7 +92,7 @@ export function useStudySession(studying: boolean) {
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", restore);
     };
-  }, [studying, attempt]);
+  }, [studying, attempt, router]);
 
   return { state, retry: () => setAttempt(n => n + 1) };
 }
