@@ -7,7 +7,7 @@
     "dev": "next dev & node scripts/open-browser.js",
     "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "pr:fmt": "prisma format",
     "pr:gen": "prisma generate",
     "pr:check": "prisma db pull && prisma validate",

@@ -23,7 +23,7 @@
 
 Web アプリのコマンドは `web/` で実行する。依存関係の復元には `npm ci` を使う。
 
-- コード変更時は必要に応じて `npm run pr:gen` で Prisma Client を生成し、`npx tsc --noEmit`、`npx eslint .`、`npm run build` と関連テストを実行する。Next.js 16 では既存の lint スクリプトが呼ぶ `next lint` は廃止されている。
+- コード変更時は必要に応じて `npm run pr:gen` で Prisma Client を生成し、`npx tsc --noEmit`、`npm run lint`、`npm run build` と関連テストを実行する。
 - `npm run pr:check` は `prisma db pull` でスキーマを書き換え得る。検証だけなら `npx prisma validate` を使う。
 - UI 変更時はスマホと PC の画面幅で操作と表示を確認する。文書だけの変更では差分、参照先、コマンドの記載を確認する。
 - 完了時は変更点、確認結果、未実施の検証と理由を報告する。PR には再現手順や確認方法を添え、関連する Issue があればリンクする。
