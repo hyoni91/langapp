@@ -10,25 +10,24 @@ import Image from "next/image";
 export default function LessonsPage() {
 
   return (
-    <main className="relative min-h-screen bg-orange-200 flex flex-col items-center px-6 py-10 overflow-hidden"
->
-       {/* 상단 제목 */}
-      <h1 className="text-3xl md:text-4xl font-bold text-black mb-8">
-        今日の単語 
-      </h1>
+    <main className="min-h-dvh bg-orange-200 flex flex-col items-center px-4 sm:px-6 pt-5 pb-20">
+      <div className="flex items-center justify-center gap-3 mb-6">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-black">
+          今日の単語
+        </h1>
+        <Image
+          src="/animals/neko.png"
+          alt=""
+          width={459}
+          height={436}
+          sizes="(min-width: 768px) 96px, 56px"
+          className="pointer-events-none h-auto w-14 md:w-24 select-none"
+        />
+      </div>
 
-      <div className="mt-3">
+      <div className="w-full max-w-6xl">
         <LearningCard />
       </div>
-    
-      <Image
-        src="/animals/neko.png"
-        alt="ねこ"
-        width={120}
-        height={120}
-        className="absolute bottom-0 right-8 w-32 "
-      />
-      
     </main>
   );
 }

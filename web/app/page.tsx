@@ -8,15 +8,33 @@ import Image from "next/image";
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen bg-sky-400 flex flex-col items-center justify-center text-center overflow-hidden">
-    
-      {/* 상단 텍스트 */}
-      <h1 className="text-3xl md:text-5xl font-bold text-black mt-2">
-        世界でたった一つの
-      </h1>
-      <h2 className="text-2xl md:text-4xl mb-10 text-black">
-        辞書を作ろう
-      </h2>
+    <main className="min-h-dvh bg-sky-400 flex flex-col items-center justify-center text-center pt-5 pb-20">
+      <div className="flex w-full items-center justify-center gap-2 px-3 mb-6 sm:gap-6 lg:mb-10">
+        <Image
+          src="/animals/kuma.png"
+          alt=""
+          width={451}
+          height={418}
+          sizes="(min-width: 768px) 112px, 14vw"
+          className="pointer-events-none h-auto w-[14vw] max-w-28 select-none"
+        />
+        <div className="min-w-0 text-black">
+          <h1 className="text-[clamp(1rem,5.5vw,3rem)] font-bold leading-tight">
+            世界でたった一つの
+          </h1>
+          <h2 className="text-[clamp(1rem,5vw,2.25rem)] leading-tight">
+            辞書を作ろう
+          </h2>
+        </div>
+        <Image
+          src="/animals/usagi.png"
+          alt=""
+          width={466}
+          height={462}
+          sizes="(min-width: 768px) 112px, 14vw"
+          className="pointer-events-none h-auto w-[14vw] max-w-28 select-none"
+        />
+      </div>
 
       {/* 카드 영역 */}
       <section
@@ -24,9 +42,9 @@ export default function Home() {
           grid 
           w-full 
           max-w-6xl
-          grid-cols-1 sm:grid-cols-2 lg:grid-cols-3
-          gap-6 
-          px-6
+          grid-cols-1 min-[560px]:grid-cols-3
+          gap-4 lg:gap-6
+          px-4 lg:px-6
           z-10
         "
       >
@@ -37,7 +55,7 @@ export default function Home() {
               bg-purple-500 text-white 
               rounded-3xl border-4 border-dashed border-white 
               flex flex-col justify-center items-center
-              py-14 md:py-20 text-3xl font-bold shadow-xl
+              py-6 sm:py-10 lg:py-20 text-2xl min-[560px]:text-[clamp(1rem,3vw,1.875rem)] font-bold shadow-xl
               hover:scale-105 transition-transform cursor-pointer
             "
           >
@@ -49,10 +67,10 @@ export default function Home() {
         <Link href="/audioQuiz">
           <div
             className="
-              bg-yellow-300 text-white 
+              bg-yellow-300 text-yellow-950
               rounded-3xl border-4 border-dashed border-white 
               flex flex-col justify-center items-center
-              py-14 md:py-20 text-3xl font-bold shadow-xl
+              py-6 sm:py-10 lg:py-20 text-2xl min-[560px]:text-[clamp(1rem,3vw,1.875rem)] font-bold shadow-xl
               hover:scale-105 transition-transform cursor-pointer
             "
           >
@@ -67,7 +85,7 @@ export default function Home() {
               bg-red-500 text-white 
               rounded-3xl border-4 border-dashed border-white 
               flex flex-col justify-center items-center
-              py-14 md:py-20 text-3xl font-bold shadow-xl
+              py-6 sm:py-10 lg:py-20 text-2xl min-[560px]:text-[clamp(1rem,3vw,1.875rem)] font-bold shadow-xl
               hover:scale-105 transition-transform cursor-pointer
             "
           >
@@ -77,7 +95,7 @@ export default function Home() {
       </section>
 
       {/* ポストページへのリンク */}
-      <section className="mt-10 z-10">
+      <section className="mt-6 lg:mt-10 z-10">
         <Link
           href="/post"
           className="
@@ -104,25 +122,6 @@ export default function Home() {
           </span>
         </Link>
       </section>
-
-
-
-
-      {/* 동물 이미지들 */}
-      <Image
-        src="/animals/kuma.png"
-        alt="くま"
-        width={160}
-        height={160}
-        className="absolute bottom-0 left-1.5 w-28  md:left-12 md:absolute md:bottom-0" 
-      />
-      <Image
-        src="/animals/usagi.png"
-        alt="うさぎ"
-        width={180}
-        height={180}
-        className="absolute top-6 right-1 w-32 md:w-24"
-      />
     </main>
   );
 }
