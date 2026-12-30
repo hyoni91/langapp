@@ -73,7 +73,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 flex justify-center items-start md:items-center px-4 py-10">
+    <main className="min-h-[calc(100dvh-4rem)] bg-gray-50 flex justify-center items-start md:items-center px-4 py-10">
       <div className="w-full max-w-md bg-white rounded-3xl shadow p-10 space-y-8">
         <h1 className="text-center text-3xl font-bold text-blue-700">
           アカウント登録
