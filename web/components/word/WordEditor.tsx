@@ -7,7 +7,6 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { storage } from "@/lib/firebaseClient";
 import { useUser } from "@/context/UserContext";
 import { prepareWordImage } from "@/lib/wordImage";
-import Link from "next/link";
 
 type props ={
     wordId : string;
@@ -280,9 +279,6 @@ export default function WordEditor({wordId}:props){
         >
           {saving ? "保存中…" : "保存"}
         </button>
-      </div>
-      <div>
-        <Link href="/" className="absolute top-4 left-10 text-lg">🏠</Link>
       </div>
     </fieldset>
   );
