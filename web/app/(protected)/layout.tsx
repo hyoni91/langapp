@@ -2,7 +2,7 @@
 import LogoutButton from "@/components/logout/LogoutButton";
 import { UserProvider } from "@/context/UserContext";
 import {getDecodedSessionOrRedirect } from "@/lib/authServer";
-import Link from "next/link";
+import HomeLink from "@/components/ui/HomeLink";
 
 
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }){
@@ -12,13 +12,9 @@ export default async function ProtectedLayout({ children }: { children: React.Re
     return (
         <UserProvider value={{ uid: decoded.uid, email: decoded.email, name: decoded.name }}>
         <div className="min-h-screen">
-            <header className="bg-gray-800 text-white p-2 flex justify-end">
-            {/* back */}
-            <div className="absolute top-4 left-10 text-lg">
-                <Link href="/">🏠</Link>
-            </div>
-            {/* logout */}
-            <LogoutButton />
+            <header className="flex items-center justify-between gap-3 bg-gray-800 px-4 py-2 text-white">
+              <HomeLink />
+              <LogoutButton />
             </header>
 
             <main>

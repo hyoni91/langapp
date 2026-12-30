@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import HomeLink from "@/components/ui/HomeLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useStudySession } from "@/hooks/useStudySession";
@@ -42,7 +42,7 @@ export default function StudyTimer({ children }: { children: React.ReactNode }) 
             時間を確認できません。もう一度ためす
           </button>
         ) : <p>時間を確認中…</p>}
-        <Link href="/" className="min-h-12 rounded-xl bg-sky-700 p-3 text-white">ホームへ</Link>
+        <HomeLink showLabel />
       </main>
     );
   }
