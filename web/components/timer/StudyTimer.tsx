@@ -1,5 +1,6 @@
 "use client";
 
+import BackButton from "@/components/ui/BackButton";
 import HomeLink from "@/components/ui/HomeLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -42,7 +43,10 @@ export default function StudyTimer({ children }: { children: React.ReactNode }) 
             時間を確認できません。もう一度ためす
           </button>
         ) : <p>時間を確認中…</p>}
-        <HomeLink showLabel />
+        <nav aria-label="ページ移動" className="flex flex-wrap justify-center gap-3">
+          <BackButton />
+          <HomeLink showLabel />
+        </nav>
       </main>
     );
   }

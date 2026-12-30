@@ -1,3 +1,4 @@
+import BackHistory from "@/components/ui/BackHistory";
 import StudyTimer from "@/components/timer/StudyTimer";
 import "./globals.css";
 import { Hachi_Maru_Pop } from "next/font/google";
@@ -12,6 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" className={`${hachi.variable} min-h-screen`}>
       <body className="min-h-dvh bg-sky-50 text-gray-800">
+        <BackHistory />
         <StudyTimer>{children}</StudyTimer>
       </body>
     </html>

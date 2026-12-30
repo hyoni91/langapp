@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 
+import Link from "next/link";
 import { auth } from "@/lib/firebaseClient";
 import {
   GoogleAuthProvider,
@@ -84,7 +85,7 @@ try {
   };
 
   return (
-    <main className="min-h-dvh flex items-center justify-center bg-sky-50 px-4">
+    <main className="min-h-[calc(100dvh-4rem)] flex items-center justify-center bg-sky-50 px-4">
       <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow">
         <h1 className="text-xl font-bold mb-4">🗣️ Language App</h1>
 
@@ -132,9 +133,9 @@ try {
 
         <p className="mt-4 text-center text-sm text-gray-600">
           アカウント未作成？{" "}
-          <a href="/register" className="text-brand-600 underline">
+          <Link href="/register" className="text-brand-600 underline">
             新規登録
-          </a>
+          </Link>
         </p>
       </div>
     </main>
