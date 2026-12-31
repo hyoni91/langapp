@@ -1,0 +1,24 @@
+@media (width < 560px) {
+  /* 画面幅を基準に、タイトルから単語登録までの外周をそろえる。 */
+  main.home {
+    --spacing: clamp(12px, 4dvh, 40px);
+    padding: 11vw;
+    gap: var(--spacing);
+  }
+
+  .home > div:first-child {
+    padding-inline: 0;
+  }
+
+  .home .menu {
+    flex: 1;
+    grid-auto-rows: 1fr;
+    gap: var(--spacing);
+  }
+
+  /* タイマーを下の余白に収め、表示の有無でメニューを動かさない。 */
+  .home ~ [role="timer"] {
+    padding-block: 2px;
+    bottom: calc(5.5vw - 14px);
+  }
+}
