@@ -1,18 +1,9 @@
 "use client";
-import { AudioQuizOption, AudioQuizQuestion } from "@/types/lesson";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { Quiz } from "@/lib/quizBuffer";
+import { QuizContext } from "./QuizContext";
 
-type Quiz = { question: AudioQuizQuestion; options: AudioQuizOption[] };
-
-async function fetchQuiz(signal: AbortSignal): Promise<Quiz> {
-  const res = await fetch("/api/quiz", { cache: "no-store", signal });
-  if (!res.ok) throw new Error("Quiz unavailable");
-  const quiz: Quiz = await res.json();
-  for (const option of quiz.options) {
-    if (option.imageUrl.trim()) new Image().src = option.imageUrl;
-  }
-  return quiz;
-}
+const FEEDBACK_MS = 650;
 
 async function recordAnswer(wordId: string) {
   const res = await fetch("/api/study-event", {
@@ -20,10 +11,12 @@ async function recordAnswer(wordId: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ wordId, action: "learn" }),
   });
-  if (!res.ok) throw new Error("Could not save answer");
+  if (!res.ok || res.redirected) throw new Error("Could not save answer");
 }
 
 export default function AudioQuiz() {
+  const buffer = useContext(QuizContext);
+  if (!buffer) throw new Error("QuizContext is required");
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const correctedWord = quiz?.question;
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -32,19 +25,19 @@ export default function AudioQuiz() {
   const request = useRef<AbortController | null>(null);
   const saved = useRef(false);
 
-  async function loadQuestion(answerId?: string) {
+  const loadQuestion = useCallback(async (answerId?: string) => {
     if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setFailed(false);
-    // 正解表示中に次の問題と画像を取得。画面を離れても学習記録の保存は続ける。
+    // 正解表示と保存の両方が完了するまで問題を切り替えない。
     const save = answerId && !saved.current
       ? recordAnswer(answerId).then(() => { saved.current = true; })
       : Promise.resolve();
     const [next, result] = await Promise.allSettled([
-      fetchQuiz(controller.signal),
+      buffer.take(controller.signal),
       save,
-      answerId ? new Promise(resolve => setTimeout(resolve, 1000)) : Promise.resolve(),
+      answerId ? new Promise(resolve => setTimeout(resolve, FEEDBACK_MS)) : Promise.resolve(),
     ]);
     if (controller.signal.aborted) return;
     request.current = null;
@@ -55,7 +48,7 @@ export default function AudioQuiz() {
     saved.current = false;
     setQuiz(next.value);
     setSelectedId(null);
-  }
+  }, [buffer]);
 
   useEffect(() => {
     void loadQuestion();
@@ -63,7 +56,13 @@ export default function AudioQuiz() {
       request.current?.abort();
       request.current = null;
     };
-  }, []);
+  }, [loadQuestion]);
+
+  useEffect(() => {
+    if (!quiz) return;
+    buffer.preload(true);
+    return buffer.clear;
+  }, [quiz, buffer]);
 
   // 음성 재생 (일→한)
   const playAudio = () => {

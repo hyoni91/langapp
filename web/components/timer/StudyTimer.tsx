@@ -1,5 +1,7 @@
 "use client";
 
+import { QuizContext } from "@/components/learn/QuizContext";
+import { createQuizBuffer } from "@/lib/quizBuffer";
 import BackButton from "@/components/ui/BackButton";
 import HomeLink from "@/components/ui/HomeLink";
 import { usePathname } from "next/navigation";
@@ -10,8 +12,29 @@ export default function StudyTimer({ children }: { children: React.ReactNode }) 
   const path = usePathname();
   const studying = path === "/lesson" || path === "/audioQuiz";
   const { state, retry } = useStudySession(studying);
+  const [buffer] = useState(createQuizBuffer);
   const [now, setNow] = useState(0);
   const until = "until" in state ? state.until : 0;
+
+  // 初回の時間確認と問題取得を並行する。表示は学習可能と確認してから。
+  useEffect(() => {
+    if (path !== "/audioQuiz" || state.kind === "rest" || state.kind === "error") {
+      buffer.clear();
+    } else if (!document.hidden && (state.kind === "loading" || state.kind === "idle")) {
+      buffer.preload();
+    }
+  }, [buffer, path, state.kind]);
+
+  useEffect(() => {
+    function clearHidden() {
+      if (document.hidden) buffer.clear();
+    }
+    document.addEventListener("visibilitychange", clearHidden);
+    return () => {
+      buffer.clear();
+      document.removeEventListener("visibilitychange", clearHidden);
+    };
+  }, [buffer]);
 
   useEffect(() => {
     if (!until) return;
@@ -52,7 +75,7 @@ export default function StudyTimer({ children }: { children: React.ReactNode }) 
   }
   return (
     <>
-      {children}
+      <QuizContext.Provider value={buffer}>{children}</QuizContext.Provider>
       {until > 0 && (
         <div role="timer" className="pointer-events-none fixed bottom-3 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 text-white px-4 py-2 tabular-nums">
           {resting ? "休けい あと" : "のこり"} {time}
