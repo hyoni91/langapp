@@ -31,7 +31,7 @@ export default function QuizChoices({ quiz, selectedId, onSelect }: Props) {
   }
 
   return (
-    <div className="min-w-0">
+    <div className="grid min-w-0 grid-cols-1">
       <div
         ref={track}
         className={styles.track}
@@ -78,20 +78,20 @@ export default function QuizChoices({ quiz, selectedId, onSelect }: Props) {
         ))}
       </div>
 
+      <button type="button" aria-label="前の絵" disabled={index === 0 || correct}
+        onClick={() => moveTo(index - 1)} className={styles.arrow}>←</button>
+      <button type="button" aria-label="次の絵" disabled={index === quiz.options.length - 1 || correct}
+        onClick={() => moveTo(index + 1)} className={styles.arrow}>→</button>
       <div className={styles.controls}>
-        <button type="button" aria-label="前の絵" disabled={index === 0 || correct}
-          onClick={() => moveTo(index - 1)} className={styles.arrow}>←</button>
         <div role="status" aria-atomic="true" className="text-center font-bold">
           {selectedId ? (
             <span className={`rounded-full bg-white px-4 py-2 text-xl ${correct ? "text-green-800" : "text-red-700"}`}>
               {correct ? "✅ 正解！" : "❌ 残念！"}
             </span>
           ) : (
-            <span className={styles.hint}>よこにスワイプ　{index + 1}/{quiz.options.length}</span>
+            <span className={styles.hint}>{index + 1}/{quiz.options.length}</span>
           )}
         </div>
-        <button type="button" aria-label="次の絵" disabled={index === quiz.options.length - 1 || correct}
-          onClick={() => moveTo(index + 1)} className={styles.arrow}>→</button>
       </div>
     </div>
   );

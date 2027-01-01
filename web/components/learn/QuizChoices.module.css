@@ -1,4 +1,5 @@
 .track {
+  grid-area: 1 / 1;
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -44,10 +45,6 @@
     scroll-snap-stop: always;
   }
 
-  .controls {
-    justify-content: space-between;
-  }
-
   .hint {
     display: inline;
     color: #073929;
@@ -56,7 +53,12 @@
 
   .arrow {
     display: block;
-    flex: none;
+    grid-area: 1 / 1;
+    z-index: 1;
+    align-self: center;
+    justify-self: start;
+    margin-inline: calc(11% - 1.5rem);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
     width: 3rem;
     height: 3rem;
     border-radius: 50%;
@@ -64,6 +66,10 @@
     color: #075985;
     font-size: 1.5rem;
     font-weight: bold;
+  }
+
+  .arrow + .arrow {
+    justify-self: end;
   }
 
   .arrow:disabled {
