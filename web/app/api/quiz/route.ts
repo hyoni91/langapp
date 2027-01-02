@@ -24,27 +24,30 @@ export async function GET() {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    if ((await syncStudy(user.id, "check")).rest > 0) {
+    const [clock, options] = await Promise.all([
+        syncStudy(user.id, "check"),
+        // 画像を結合する前に3件に絞る。正解の位置は別に選び、並び順から推測できないようにする。
+        prisma.$queryRaw<{
+            id: string;
+            koSurface: string;
+            jaSurface: string;
+            imageUrl: string | null;
+        }[]>`
+            SELECT w.id, w."koSurface", w."jaSurface", i."imageUrl"
+            FROM (
+                SELECT id, "koSurface", "jaSurface", "imageId", "userId"
+                FROM "Word"
+                WHERE "userId" = ${user.id} AND status = 'published'
+                ORDER BY random()
+                LIMIT 3
+            ) w
+            LEFT JOIN "Image" i ON i.id = w."imageId" AND i."userId" = w."userId"
+        `,
+    ]);
+    if (clock.rest > 0) {
         return NextResponse.json({ error: "休憩中です" }, { status: 403 });
     }
 
-    // 画像を結合する前に3件に絞る。正解の位置は別に選び、並び順から推測できないようにする。
-    const options = await prisma.$queryRaw<{
-        id: string;
-        koSurface: string;
-        jaSurface: string;
-        imageUrl: string | null;
-    }[]>`
-        SELECT w.id, w."koSurface", w."jaSurface", i."imageUrl"
-        FROM (
-            SELECT id, "koSurface", "jaSurface", "imageId", "userId"
-            FROM "Word"
-            WHERE "userId" = ${user.id} AND status = 'published'
-            ORDER BY random()
-            LIMIT 3
-        ) w
-        LEFT JOIN "Image" i ON i.id = w."imageId" AND i."userId" = w."userId"
-    `;
     if (options.length < 3) {
         return NextResponse.json({ error: "Not enough words for quiz" }, { status: 400 });
     }
