@@ -1,68 +1,39 @@
-import { syncStudy } from "@/lib/studySession";
-// 학습 이벤트 기록 
-
-import { getDecodedSessionOrRedirect } from "@/lib/authServer";
+import { getDecodedSession } from "@/lib/authServer";
 import { prisma } from "@/lib/prisma";
+import { syncStudy } from "@/lib/studySession";
 import { NextResponse } from "next/server";
 
-// 게임 통과하면 단어학습 완료
 export async function POST(request: Request) {
-    //유저 정보
-    const decoded = await getDecodedSessionOrRedirect();
-    if(!decoded){
-        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
-    } 
+  const decoded = await getDecodedSession();
+  if (!decoded) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const study = await syncStudy(decoded.uid, "check");
-    if(!study){
-        return NextResponse.json({error : "user not found"}, {status:404});
-    }
+  const { wordId, action } = (await request.json().catch(() => null)) ?? {};
+  if (typeof wordId !== "string" || !wordId.trim() ||
+      (action !== "learn" && action !== "quiz_end")) {
+    return NextResponse.json({ error: "Invalid study event" }, { status: 400 });
+  }
 
-    if (study.clock.rest > 0) {
-        return NextResponse.json({ error: "休憩中です" }, { status: 403 });
-    }
+  const study = await syncStudy(decoded.uid, "check");
+  if (!study) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  if (study.clock.rest > 0) {
+    return NextResponse.json({ error: "休憩中です" }, { status: 403 });
+  }
 
-    //요청 바디에서 단어 ID와 액션 타입 추출
-    const { wordId, action } = await request.json();
+  // 所有者と記録済みかどうかを同じ単語の範囲で確認する。
+  const userId = study.userId;
+  const word = await prisma.word.findUnique({
+    where: { id: wordId, userId },
+    select: {
+      studyEvent: { where: { userId, action }, select: { id: true }, take: 1 },
+    },
+  });
+  if (!word) return NextResponse.json({ error: "Word not found" }, { status: 404 });
+  if (word.studyEvent.length) {
+    return NextResponse.json({ message: "Event already recorded" });
+  }
 
-    if (!wordId || !action) {
-        return new NextResponse(JSON.stringify({ error: "Missing wordId or action" }), { status: 400 });
-    }
-
-    // 중복된 이벤트 방지 (예: 동일한 단어에 대해 동일한 액션이 이미 기록된 경우)
-    const existingEvent = await prisma.studyEvent.findFirst({
-        where: {
-            userId: study.userId,
-            wordId: wordId,
-            action: action,
-        },
-    });
-
-    if (existingEvent) {
-        return new NextResponse(JSON.stringify({ message: "Event already recorded" }), { status: 200 });
-    }
-
-
-    try {
-        //학습 이벤트 기록
-        const studyEvent = await prisma.studyEvent.create({
-            data : {
-                userId : study.userId,
-                wordId : wordId,
-                action : action, 
-                lang : "ja" //일본어 고정
-            }
-        });
-
-        //유효한 액션 타입인지 확인 (학습 완료만 허용)
-        if (!["learn", "quiz_end"].includes(action)) {
-          return new NextResponse(JSON.stringify({ error: "Invalid action type" }), { status: 400 });
-        }
-
-         return new NextResponse(JSON.stringify(studyEvent), { status: 201 });
-
-    } catch (error) {
-        console.error("Error recording study event:", error);
-        return new NextResponse(JSON.stringify({ error: "Server error" }), { status: 500 });
-    }
+  const event = await prisma.studyEvent.create({
+    data: { userId, wordId, action, lang: "ja" },
+  });
+  return NextResponse.json(event, { status: 201 });
 }

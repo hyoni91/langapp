@@ -66,8 +66,6 @@ export default function WordEditor({wordId}:props){
 
 
     const addNewTag = (value: string) => {
-      console.log("▶ addNewTagMobile value:", value);
-      console.log("▶ before:", form.tags);
       value = value.trim();
       if (value && !form.tags.includes(value)) {
         setForm((prev) => ({ ...prev, tags: [...prev.tags, value] }));
