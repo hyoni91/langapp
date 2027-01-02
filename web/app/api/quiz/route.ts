@@ -15,17 +15,8 @@ export async function GET() {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
-        where: { firebaseUid: decoded.uid },
-        select: { id: true }
-    });
-
-    if (!user) {
-        return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    const [clock, options] = await Promise.all([
-        syncStudy(user.id, "check"),
+    const [study, options] = await Promise.all([
+        syncStudy(decoded.uid, "check"),
         // 画像を結合する前に3件に絞る。正解の位置は別に選び、並び順から推測できないようにする。
         prisma.$queryRaw<{
             id: string;
@@ -37,14 +28,16 @@ export async function GET() {
             FROM (
                 SELECT id, "koSurface", "jaSurface", "imageId", "userId"
                 FROM "Word"
-                WHERE "userId" = ${user.id} AND status = 'published'
+                WHERE "userId" = (SELECT id FROM "User" WHERE "firebaseUid" = ${decoded.uid})
+                  AND status = 'published'
                 ORDER BY random()
                 LIMIT 3
             ) w
             LEFT JOIN "Image" i ON i.id = w."imageId" AND i."userId" = w."userId"
         `,
     ]);
-    if (clock.rest > 0) {
+    if (!study) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (study.clock.rest > 0) {
         return NextResponse.json({ error: "休憩中です" }, { status: 403 });
     }
 
