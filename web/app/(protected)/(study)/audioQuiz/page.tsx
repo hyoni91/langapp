@@ -8,8 +8,8 @@ import Image from "next/image";
 export default function AudioQuizPage() {
 
   return (
-    <main className="min-h-dvh bg-[#00bf63] flex flex-col items-center px-4 sm:px-6 pt-5 pb-20">
-      <div className="flex items-center justify-center gap-3 mb-6">
+    <main className="min-h-[calc(100dvh-4rem)] bg-[#00bf63] flex flex-col items-center justify-center px-4 sm:px-6 pt-3 pb-16 [@media(max-height:560px)]:pt-1">
+      <div className="flex items-center justify-center gap-3 mb-2 [@media(max-height:560px)_and_(orientation:landscape)]:hidden">
         <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-black">
           今日のクイズ
         </h1>
@@ -19,7 +19,7 @@ export default function AudioQuizPage() {
           width={442}
           height={423}
           sizes="(min-width: 768px) 96px, 56px"
-          className="pointer-events-none h-auto w-14 md:w-24 select-none"
+          className="pointer-events-none h-auto w-12 md:w-20 select-none"
         />
       </div>
 
