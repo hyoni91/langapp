@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 const steps = [
-  { title: "写真を登録しよう", text: "ねこの写真に、日本語と韓国語で名前をつけよう。", color: "bg-emerald-200" },
+  { title: "写真を登録しよう", text: "好きな写真を選んで、日本語と韓国語で名前をつけよう。", color: "bg-emerald-200" },
   { title: "発音を聞こう", text: "カードを押して、ねこの名前をまねしてみよう。", color: "bg-yellow-200" },
   { title: "クイズに挑戦！", text: "「고양이」と聞こえたら、3枚の中からねこの写真を選ぼう。", color: "bg-rose-200" },
 ];
@@ -24,7 +24,6 @@ export default function GuestHome() {
           <div className="absolute right-0 top-0 rotate-6 rounded-2xl rounded-bl-sm bg-white px-4 py-2 text-center font-bold shadow-sm md:text-xl">
             ねこ<br /><span lang="ko" className="text-sky-700">고양이</span>
           </div>
-          <small className="absolute right-1 top-20 text-xs font-medium md:top-24 md:text-sm">例：ねこ</small>
         </div>
         <div>
           <h1 className="text-3xl font-black leading-snug md:text-4xl lg:text-5xl">
@@ -40,7 +39,8 @@ export default function GuestHome() {
         </div>
       </div>
 
-      <ol aria-label="使い方" className="mt-9 grid w-full max-w-md gap-3 md:mt-14 md:max-w-5xl md:grid-cols-3 md:gap-5">
+      <p className="mt-8 text-center text-sm font-medium md:mt-12">ねこの写真を例に、使い方を見てみよう</p>
+      <ol aria-label="使い方" className="mt-2 grid w-full max-w-md gap-3 md:max-w-5xl md:grid-cols-3 md:gap-5">
         {steps.map(({ title, text, color }, index) => (
           <li key={title} className="flex items-start gap-3 rounded-3xl bg-white p-4 shadow-md md:flex-col md:p-6">
             <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg font-black ${color}`}>{index + 1}</span>
