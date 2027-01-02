@@ -39,14 +39,16 @@ export default function GuestHome() {
         </div>
       </div>
 
-      <p className="mt-8 text-center text-sm font-medium md:mt-12">ねこの写真を例に、使い方を見てみよう</p>
-      <ol aria-label="使い方" className="mt-2 grid w-full max-w-md gap-3 md:max-w-5xl md:grid-cols-3 md:gap-5">
+      <ol aria-label="使い方" className="mt-9 grid w-full max-w-md gap-3 md:mt-14 md:max-w-5xl md:grid-cols-3 md:gap-5">
         {steps.map(({ title, text, color }, index) => (
           <li key={title} className="flex items-start gap-3 rounded-3xl bg-white p-4 shadow-md md:flex-col md:p-6">
             <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg font-black ${color}`}>{index + 1}</span>
             <div>
               <h2 className="text-lg font-bold md:text-xl">{title}</h2>
               <p className="mt-1 text-sm leading-relaxed text-slate-700 md:text-base">{text}</p>
+              {index === 0 && (
+                <small className="mt-2 block text-xs text-slate-600">※ ねこの写真を登録する場合</small>
+              )}
             </div>
           </li>
         ))}
