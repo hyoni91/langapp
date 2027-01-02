@@ -13,7 +13,9 @@ import { useState } from "react";
 export default function LoginPage() {
   const sp = useSearchParams(); 
   const router = useRouter();
-  const next = sp.get("next") || "/dashboard"; // デフォルト遷移先
+  const target = sp.get("next");
+  const next = target && ["/", "/lesson", "/audioQuiz", "/dashboard", "/post"].includes(target)
+    ? target : "/dashboard";
 
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -28,11 +30,6 @@ export default function LoginPage() {
     credentials: "include",
     body: JSON.stringify({ idToken }),
   });
-
-  console.log("session status:", res.status);
-
-  const text = await res.text();
-  console.log("session response:", text);
 
   if (!res.ok) {
     throw new Error("Failed to issue session.");

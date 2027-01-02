@@ -46,7 +46,6 @@ export default function RegisterPage() {
         }),
       });
       const data = await response.json();
-      console.log(data);
 
       if (!response.ok) {
         setMsg(data?.error ? `Join 失敗: ${data.error}` : "Join 失敗: アル未知のエラー");

@@ -39,3 +39,12 @@ test("ログイン画面にはGoogleだけを表示する", local, async () => {
   assert.match(html, /Googleでログイン/);
   assert.doesNotMatch(html, /メールでログイン|または|新規登録|type="(?:email|password)"|href="\/register"/);
 });
+
+for (const [path, method] of [["/api/tags", "GET"], ["/api/study-event", "POST"]]) {
+  test(`未認証の ${path} は401を返す`, local, async () => {
+    for (const cookie of ["", "session=invalid-test-session"]) {
+      const res = await fetch(origin + path, { method, headers: { cookie }, redirect: "manual" });
+      assert.equal(res.status, 401);
+    }
+  });
+}
