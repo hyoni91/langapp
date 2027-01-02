@@ -27,3 +27,11 @@ test("学習開始APIは未認証時にリダイレクトせず401を返す", lo
   });
   assert.equal(res.status, 401);
 });
+
+test("ログイン画面にはGoogleだけを表示する", local, async () => {
+  const res = await fetch(origin + "/login?next=/audioQuiz");
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Googleでログイン/);
+  assert.doesNotMatch(html, /メールでログイン|または|新規登録|type="(?:email|password)"|href="\/register"/);
+});
