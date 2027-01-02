@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 const steps = [
-  { title: "写真を登録しよう", text: "好きな写真を選んで、日本語と韓国語で名前をつけよう。", color: "bg-emerald-200" },
-  { title: "発音を聞こう", text: "カードを押して、ねこの名前をまねしてみよう。", color: "bg-yellow-200" },
+  { title: "写真を登録しよう", text: "ねこの写真を選んで、「ねこ」と「고양이」を入力しよう。", color: "bg-emerald-200" },
+  { title: "発音を聞こう", text: "カードを押して、「ねこ」と「고양이」を声に出してみよう。", color: "bg-yellow-200" },
   { title: "クイズに挑戦！", text: "「고양이」と聞こえたら、3枚の中からねこの写真を選ぼう。", color: "bg-rose-200" },
 ];
 
