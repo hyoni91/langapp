@@ -18,6 +18,10 @@ for (const path of ["/audioQuiz", "/lesson"]) {
 
 test("未ログインでもホームは表示できる", local, async () => {
   const res = await fetch(origin + "/", { redirect: "manual" });
+  const html = await res.text();
+  assert.match(html, /ログインしてはじめる/);
+  assert.match(html, /href="\/login\?next=\/"/);
+  assert.doesNotMatch(html, /href="\/dashboard"/);
   assert.equal(res.status, 200);
 });
 
