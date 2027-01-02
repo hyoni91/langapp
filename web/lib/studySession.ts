@@ -4,17 +4,19 @@ import { BREAK_MS, studyClock } from "./studyClock";
 
 type Action = "start" | "resume" | "check" | { stop: string };
 
-export async function syncStudy(userId: string, action: Action) {
+export async function syncStudy(firebaseUid: string, action: Action) {
   return prisma.$transaction(async (tx) => {
     // タブの同時起動と終了通知を利用者ごとに直列化する。
-    const [setting] = await tx.$queryRaw<{ minutesPerSession: number | null }[]>`
-      SELECT t."minutesPerSession"
+    const [setting] = await tx.$queryRaw<{ userId: string; minutesPerSession: number | null }[]>`
+      SELECT u.id AS "userId", t."minutesPerSession"
       FROM "User" u
       LEFT JOIN "TimeLimitSetting" t ON t."userId" = u.id
-      WHERE u.id = ${userId}
+      WHERE u."firebaseUid" = ${firebaseUid}
       FOR UPDATE OF u
     `;
-    const limit = (setting?.minutesPerSession ?? 20) * 60_000;
+    if (!setting) return null;
+    const { userId } = setting;
+    const limit = (setting.minutesPerSession ?? 20) * 60_000;
     const now = Date.now();
     // 長期利用者でも全履歴を取得せず、直近の休憩までを読む。
     const rows: StudySession[] = [];
@@ -57,6 +59,6 @@ export async function syncStudy(userId: string, action: Action) {
       });
       sessionId = row.id;
     }
-    return { sessionId, remaining: clock.remaining, rest: clock.rest };
+    return { userId, clock: { sessionId, remaining: clock.remaining, rest: clock.rest } };
   });
 }

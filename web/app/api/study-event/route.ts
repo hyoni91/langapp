@@ -13,22 +13,12 @@ export async function POST(request: Request) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
     } 
 
-    const {uid} = decoded;
-
-    const user = await prisma.user.findUnique({
-    where : {
-        firebaseUid : uid
-    },
-    select : {
-        id : true
-    }
-    });
-
-    if(!user){
+    const study = await syncStudy(decoded.uid, "check");
+    if(!study){
         return NextResponse.json({error : "user not found"}, {status:404});
     }
 
-    if ((await syncStudy(user.id, "check")).rest > 0) {
+    if (study.clock.rest > 0) {
         return NextResponse.json({ error: "休憩中です" }, { status: 403 });
     }
 
@@ -42,7 +32,7 @@ export async function POST(request: Request) {
     // 중복된 이벤트 방지 (예: 동일한 단어에 대해 동일한 액션이 이미 기록된 경우)
     const existingEvent = await prisma.studyEvent.findFirst({
         where: {
-            userId: user.id,
+            userId: study.userId,
             wordId: wordId,
             action: action,
         },
@@ -57,7 +47,7 @@ export async function POST(request: Request) {
         //학습 이벤트 기록
         const studyEvent = await prisma.studyEvent.create({
             data : {
-                userId : user.id,
+                userId : study.userId,
                 wordId : wordId,
                 action : action, 
                 lang : "ja" //일본어 고정

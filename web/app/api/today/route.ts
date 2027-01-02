@@ -15,14 +15,10 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
         
-        const user = await prisma.user.findUnique({
-             where: { firebaseUid : decoded.uid },
-             select: { id: true }
-        });
-        
-        if (!user) return NextResponse.json({ message: "no user" }, { status: 401 });
+        const study = await syncStudy(decoded.uid, "check");
+        if (!study) return NextResponse.json({ message: "no user" }, { status: 401 });
 
-        if ((await syncStudy(user.id, "check")).rest > 0) {
+        if (study.clock.rest > 0) {
             return NextResponse.json({ error: "休憩中です" }, { status: 403 });
         }
 
@@ -33,11 +29,11 @@ export async function GET(request: Request) {
         // 学習済みIDをアプリに転送せず、DB側で除外してから10件に絞る。
         const todayWords = await prisma.word.findMany({
             where: {
-                userId: user.id,
+                userId: study.userId,
                 status: "published",
                 ...(tag ? { tags: { some: { name: tag } } } : {}),
                 studyEvent: {
-                    none: { userId: user.id, action: { in: ["learn", "quiz_end"] } },
+                    none: { userId: study.userId, action: { in: ["learn", "quiz_end"] } },
                 },
             },
             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
