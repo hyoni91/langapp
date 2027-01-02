@@ -1,13 +1,13 @@
-// import { KidCard } from "@/components/ui/KidCard";
-// import { KidHeader } from "@/components/ui/KidHeader";
-
-"use client";
+import { getDecodedSession } from "@/lib/authServer";
+import GuestHome from "./GuestHome";
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./home.module.css";
 
 
-export default function Home() {
+export default async function Home() {
+  if (!(await getDecodedSession())) return <GuestHome />;
+
   return (
     <main className={`${styles.home} min-h-dvh bg-sky-400 flex flex-col items-center justify-center text-center pt-5 pb-20 [@media(max-height:450px)]:pt-2`}>
       <div className="flex w-full items-center justify-center gap-1 min-[560px]:gap-2 px-3 min-[560px]:mb-6 [@media(max-height:450px)]:mb-2 sm:gap-6 lg:mb-10">
