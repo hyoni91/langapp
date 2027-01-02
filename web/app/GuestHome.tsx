@@ -24,6 +24,7 @@ export default function GuestHome() {
           <div className="absolute right-0 top-0 rotate-6 rounded-2xl rounded-bl-sm bg-white px-4 py-2 text-center font-bold shadow-sm md:text-xl">
             ねこ<br /><span lang="ko" className="text-sky-700">고양이</span>
           </div>
+          <small className="absolute right-1 top-20 text-xs font-medium md:top-24 md:text-sm">例：ねこ</small>
         </div>
         <div>
           <h1 className="text-3xl font-black leading-snug md:text-4xl lg:text-5xl">
